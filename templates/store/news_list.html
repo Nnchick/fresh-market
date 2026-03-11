@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Новости — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" data-aos="fade-down">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item active">Новости</li>
+        </ol>
+    </nav>
+    <h1 class="section-title-premium mb-4" data-aos="fade-right"><i class="fas fa-newspaper text-primary me-2"></i>Новости</h1>
+
+    <div class="row g-4">
+        {% for n in news_list %}
+        <div class="col-md-6 col-lg-4" data-aos="fade-up">
+            <div class="card product-card-premium h-100">
+                <div class="card-body">
+                    <h5 class="card-title"><a href="{% url 'store:news_detail' n.slug %}" class="text-decoration-none text-dark">{{ n.title }}</a></h5>
+                    <p class="card-text text-muted">{{ n.excerpt }}</p>
+                    <small class="text-muted">{{ n.created_at|date:"d.m.Y" }}</small>
+                    <a href="{% url 'store:news_detail' n.slug %}" class="btn btn-outline-success btn-sm mt-2">Читать</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12"><p class="text-muted">Пока нет новостей.</p></div>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}"><i class="fas fa-chevron-left"></i></a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}"><i class="fas fa-chevron-right"></i></a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Регистрация — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6" data-aos="fade-up">
+            <div class="card product-card-premium p-4">
+                <h2 class="section-title-premium mb-4"><i class="fas fa-user-plus text-primary me-2"></i>Регистрация</h2>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <button type="submit" class="btn btn-premium w-100 mt-3 py-2">Зарегистрироваться</button>
+                </form>
+                <p class="mt-4 text-center text-muted small">Уже есть аккаунт? <a href="{% url 'store:login' %}">Войти</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

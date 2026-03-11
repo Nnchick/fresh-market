@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Оформление заказа — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" data-aos="fade-down">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:cart' %}">Корзина</a></li>
+            <li class="breadcrumb-item active">Оформление</li>
+        </ol>
+    </nav>
+    <h1 class="section-title-premium mb-4" data-aos="fade-right">Оформление заказа</h1>
+
+    <div class="row">
+        <div class="col-lg-8" data-aos="fade-right">
+            <div class="card product-card-premium p-4 mb-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <button type="submit" class="btn btn-premium btn-lg mt-3">Оформить заказ <i class="fas fa-check ms-2"></i></button>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-4" data-aos="fade-left">
+            <div class="card product-card-premium p-4 sticky-top" style="top: 90px;">
+                <h5 class="mb-4"><i class="fas fa-receipt text-primary me-2"></i>Ваш заказ</h5>
+                {% for item in cart_items %}
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span>{{ item.product.name }} × {{ item.quantity|floatformat:2 }}</span>
+                    <span>{{ item.total|floatformat:0 }} ₽</span>
+                </div>
+                {% endfor %}
+                <hr>
+                <div class="d-flex justify-content-between mb-1"><span>Товары:</span><span>{{ cart_total|floatformat:0 }} ₽</span></div>
+                <div class="d-flex justify-content-between mb-1"><span>Доставка:</span><span>{% if cart_delivery_cost %}{{ cart_delivery_cost|floatformat:0 }} ₽{% else %}<span class="text-success">Бесплатно</span>{% endif %}</span></div>
+                {% if cart_delivery_cost and amount_to_free_delivery %}
+                <p class="text-muted small mb-2">Ещё {{ amount_to_free_delivery|floatformat:0 }} ₽ до бесплатной доставки</p>
+                {% endif %}
+                <hr>
+                <div class="d-flex justify-content-between fw-bold fs-5">
+                    <span>Итого:</span>
+                    <span class="text-primary">{{ cart_total_with_delivery|floatformat:0 }} ₽</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ news.title }} — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" data-aos="fade-down">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:news_list' %}">Новости</a></li>
+            <li class="breadcrumb-item active">{{ news.title|truncatewords:5 }}</li>
+        </ol>
+    </nav>
+
+    <article class="card product-card-premium p-4 p-md-5" data-aos="fade-up">
+        <h1 class="mb-3" style="font-family: var(--font-heading);">{{ news.title }}</h1>
+        <p class="text-muted mb-4">{{ news.created_at|date:"d F Y" }}</p>
+        <div class="news-text">{{ news.text|linebreaks }}</div>
+        <a href="{% url 'store:news_list' %}" class="btn btn-outline-success mt-4"><i class="fas fa-arrow-left me-2"></i>Все новости</a>
+    </article>
+</div>
+{% endblock %}

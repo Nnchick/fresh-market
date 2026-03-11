@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}{{ product.name }} — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" data-aos="fade-down">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:catalog' %}">Каталог</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:catalog' %}?category={{ product.category.slug }}">{{ product.category.name }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-5 mb-4" data-aos="fade-right">
+            <div class="card product-card-premium overflow-hidden position-relative">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+                {% else %}
+                <img src="https://picsum.photos/seed/{{ product.id }}/500/400" class="card-img-top" alt="{{ product.name }}" style="object-fit: contain; min-height: 320px;">
+                {% endif %}
+                {% if product.discount %}<span class="badge-sale position-absolute top-0 start-0 m-3">−{{ product.discount }}%</span>{% endif %}
+            </div>
+        </div>
+        <div class="col-lg-7 position-relative" data-aos="fade-left">
+            <button type="button" class="btn btn-light rounded-circle p-2 position-absolute top-0 end-0 {% if product.id in favorite_product_ids %}in-favorites{% endif %}" {% if product.id in favorite_product_ids %}data-fav-remove data-product-id="{{ product.id }}"{% else %}data-fav-add data-product-id="{{ product.id }}"{% endif %}><i class="fas fa-heart {% if product.id in favorite_product_ids %}text-danger{% endif %}"></i></button>
+            <h1 class="mb-3 pe-5" style="font-family: var(--font-heading);">{{ product.name }}</h1>
+            <p class="text-muted mb-2">
+                <a href="{% url 'store:catalog' %}?category={{ product.category.slug }}" class="text-decoration-none">{{ product.category.name }}</a>
+            </p>
+            {% if product.discount %}
+            <p class="mb-2"><s class="text-muted">{{ product.price }} ₽</s> <span class="fs-3 text-success fw-bold">{{ product.get_price_with_discount|floatformat:0 }} ₽</span> за {{ product.get_unit_display_full }}</p>
+            <p class="text-muted small mb-3"><span class="badge-sale">−{{ product.discount }}%</span> Скидка</p>
+            {% else %}
+            <p class="fs-3 text-success fw-bold mb-3">{{ product.price }} ₽ за {{ product.get_unit_display_full }}</p>
+            {% endif %}
+
+            {% if product.description %}
+            <p class="mb-4 text-muted">{{ product.description }}</p>
+            {% endif %}
+
+            <div class="row g-3 align-items-end cart-detail-wrap">
+                <div class="col-auto">
+                    <label for="quantity" class="form-label small fw-medium">Количество</label>
+                    <input type="number" id="quantity" value="1" min="1" step="1" class="form-control form-control-premium" style="width: 120px;">
+                </div>
+                <div class="col-auto cart-btn-wrap">
+                    {% if product.id in cart_product_ids %}
+                    <button type="button" class="btn btn-outline-secondary btn-lg" data-cart-remove data-product-id="{{ product.id }}">В корзине</button>
+                    {% else %}
+                    <button type="button" class="btn btn-premium btn-lg" data-cart-add data-product-id="{{ product.id }}" data-quantity="1">В корзину <i class="fas fa-shopping-cart ms-2"></i></button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <p class="text-muted small mt-3"><i class="fas fa-box me-1"></i> В наличии: {{ product.stock }}</p>
+
+            <div class="mb-3 d-flex align-items-center gap-2">
+                <span class="text-muted small">Поделиться:</span>
+                <a href="https://t.me/share/url?url={{ request.build_absolute_uri }}&text={{ product.name }}" target="_blank" class="btn btn-outline-secondary btn-sm" title="Telegram"><i class="fab fa-telegram"></i></a>
+                <button type="button" class="btn btn-outline-secondary btn-sm share-copy" data-url="{{ request.build_absolute_uri }}" title="Копировать"><i class="fas fa-link"></i></button>
+            </div>
+            {% if product.id not in compare_product_ids %}
+            <a href="{% url 'store:add_to_compare' product.id %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-balance-scale me-1"></i>К сравнению</a>
+            {% else %}
+            <a href="{% url 'store:compare' %}" class="btn btn-outline-secondary btn-sm">В сравнении</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if related_products %}
+    <section class="mt-5 pt-5">
+        <h3 class="section-title-premium mb-4" data-aos="fade-right">Похожие товары</h3>
+        <div class="row g-4">
+            {% for p in related_products %}
+            <div class="col-6 col-md-3" data-aos="fade-up">
+                <div class="card product-card-premium h-100">
+                    <a href="{% url 'store:product_detail' p.slug %}" class="text-decoration-none text-dark">
+                        <div class="product-image-wrap">
+                            {% if p.image %}<img src="{{ p.image.url }}" class="card-img-top product-img" alt="{{ p.name }}" style="object-fit: contain;">
+                            {% else %}<img src="https://picsum.photos/seed/{{ p.id }}/300/300" class="card-img-top product-img" alt="{{ p.name }}" style="object-fit: contain;">{% endif %}
+                            {% if p.discount %}<span class="badge-sale position-absolute top-0 start-0 m-2">−{{ p.discount }}%</span>{% elif p.stock >= 5 %}<span class="badge-fresh position-absolute top-0 start-0 m-2">Свежее</span>{% endif %}
+                        </div>
+                        <div class="card-body p-2">
+                            <h6 class="card-title small">{{ p.name }}</h6>
+                            <p class="text-success fw-bold small mb-0">{{ p.get_price_with_discount|floatformat:0 }} ₽</p>
+                        </div>
+                    </a>
+                    <div class="card-footer bg-white border-0 p-2">
+                        {% if p.id in cart_product_ids %}
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" data-cart-remove data-product-id="{{ p.id }}">В корзине</button>
+                        {% else %}
+                        <button type="button" class="btn btn-success btn-sm w-100" data-cart-add data-product-id="{{ p.id }}" data-quantity="1">В корзину</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if reviews %}
+    <section class="mt-5 pt-5">
+        <h3 class="section-title-premium mb-4" data-aos="fade-right">Отзывы</h3>
+        {% for r in reviews %}
+        <div class="card product-card-premium mb-2" data-aos="fade-up">
+            <div class="card-body">
+                <strong>{{ r.author_name }}</strong> — {% for i in "12345" %}{% if forloop.counter <= r.rating %}<i class="fas fa-star text-warning"></i>{% else %}<i class="far fa-star text-muted"></i>{% endif %}{% endfor %}
+                <p class="mb-0 mt-2">{{ r.text }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="mt-5 pt-4" data-aos="fade-up">
+        <h5 class="mb-3">Оставить отзыв</h5>
+        <div class="card product-card-premium p-4">
+            <form method="post">
+                {% csrf_token %}
+                {{ review_form|crispy }}
+                <button type="submit" class="btn btn-premium">Отправить</button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+/* Свежий Рынок — кастомные стили админки */
+#header { background: #15803d !important; }
+#branding h1 a { color: #fff !important; font-family: 'Playfair Display', Georgia, serif; }
+.module h2, .module caption { background: #15803d !important; }
+a:link, a:visited { color: #15803d !important; }
+.button, input[type=submit] { background: #15803d !important; }
+.button:hover, input[type=submit]:hover { background: #166534 !important; }

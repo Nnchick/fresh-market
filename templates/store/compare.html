@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Сравнение — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" data-aos="fade-down">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:catalog' %}">Каталог</a></li>
+            <li class="breadcrumb-item active">Сравнение</li>
+        </ol>
+    </nav>
+    <h1 class="section-title-premium mb-4" data-aos="fade-right"><i class="fas fa-balance-scale text-primary me-2"></i>Сравнение товаров</h1>
+
+    {% if compare_products %}
+    <div class="table-responsive" data-aos="fade-up">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Параметр</th>
+                    {% for p in compare_products %}
+                    <th class="text-center" style="max-width: 200px;">
+                        <a href="{% url 'store:product_detail' p.slug %}" class="text-decoration-none text-dark fw-bold">{{ p.name }}</a>
+                        <a href="{% url 'store:remove_from_compare' p.id %}" class="btn btn-sm btn-outline-danger ms-1"><i class="fas fa-times"></i></a>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Фото</td>
+                    {% for p in compare_products %}
+                    <td class="text-center">
+                        {% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}" class="rounded product-img" style="max-height: 100px; object-fit: contain;">
+                        {% else %}<img src="https://picsum.photos/seed/{{ p.id }}/150/150" alt="" class="rounded" style="max-height: 100px; object-fit: contain;">{% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                <tr><td>Категория</td>{% for p in compare_products %}<td>{{ p.category.name }}</td>{% endfor %}</tr>
+                <tr>
+                    <td>Цена</td>
+                    {% for p in compare_products %}
+                    <td>{% if p.discount %}<s class="text-muted">{{ p.price }} ₽</s> <span class="text-success fw-bold">{{ p.get_price_with_discount|floatformat:0 }} ₽</span>{% else %}<span class="fw-bold">{{ p.price }} ₽</span>{% endif %} за {{ p.get_unit_display_full }}</td>
+                    {% endfor %}
+                </tr>
+                <tr><td>Скидка</td>{% for p in compare_products %}<td>{% if p.discount %}−{{ p.discount }}%{% else %}—{% endif %}</td>{% endfor %}</tr>
+                <tr><td>В наличии</td>{% for p in compare_products %}<td>{{ p.stock }}</td>{% endfor %}</tr>
+                <tr>
+                    <td></td>
+                    {% for p in compare_products %}
+                    <td>
+                        <a href="{% url 'store:product_detail' p.slug %}" class="btn btn-outline-success btn-sm">Подробнее</a>
+                        {% if p.id in cart_product_ids %}
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-cart-remove data-product-id="{{ p.id }}">В корзине</button>
+                        {% else %}
+                        <button type="button" class="btn btn-success btn-sm" data-cart-add data-product-id="{{ p.id }}" data-quantity="1">В корзину</button>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card product-card-premium p-5 text-center" data-aos="fade-up">
+        <p class="text-muted mb-3">Добавьте товары для сравнения из каталога.</p>
+        <a href="{% url 'store:catalog' %}" class="btn btn-premium">В каталог</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

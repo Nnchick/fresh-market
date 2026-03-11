@@ -1,0 +1,14 @@
+Замените фото категорий
+
+Поместите сюда 7 изображений (PNG, JPG или WEBP) с именами:
+
+  1. ovoschi-frukty.png   — Овощи и фрукты
+  2. molochka.png         — Молочка  
+  3. myaso.png            — Мясо
+  4. napitki.png          — Напитки
+  5. hleb.png             — Хлеб и выпечка
+  6. maslo.png           — Масло
+  7. konservy.png        — Консервы
+
+Затем в папке food_store выполните:
+  python manage.py update_category_images

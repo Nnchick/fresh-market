@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Корзина — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" data-aos="fade-down">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item active">Корзина</li>
+        </ol>
+    </nav>
+    <h1 class="section-title-premium mb-4" data-aos="fade-right"><i class="fas fa-shopping-cart text-primary me-2"></i>Корзина</h1>
+
+    {% if cart_items %}
+    <div class="cart-layout">
+        <div class="cart-items-wrap">
+            {% for item in cart_items %}
+            <div class="cart-item-card card product-card-premium mb-3" data-product-id="{{ item.product.id }}" data-stock="{{ item.product.stock }}" data-aos="fade-up">
+                <div class="cart-item-image">
+                    {% if item.product.image %}<img src="{{ item.product.image.url }}" alt="">
+                    {% else %}<img src="https://picsum.photos/seed/{{ item.product.id }}/120/120" alt="">{% endif %}
+                </div>
+                <div class="cart-item-info">
+                    <a href="{% url 'store:product_detail' item.product.slug %}" class="cart-item-name">{{ item.product.name }}</a>
+                    <p class="cart-item-unit text-muted small mb-0">{{ item.product.get_unit_display_full }}</p>
+                    <p class="cart-item-price mb-0">{{ item.price|floatformat:0 }} ₽</p>
+                </div>
+                <div class="cart-item-qty">
+                    <div class="qty-controls">
+                        <button type="button" class="qty-btn qty-minus" aria-label="Уменьшить">−</button>
+                        <input type="number" class="qty-input" value="{{ item.quantity|floatformat:0 }}" min="1" step="1" data-product-id="{{ item.product.id }}">
+                        <button type="button" class="qty-btn qty-plus" aria-label="Увеличить">+</button>
+                    </div>
+                </div>
+                <div class="cart-item-total">
+                    <span class="item-total-value fw-bold">{{ item.total|floatformat:0 }}</span> ₽
+                </div>
+                <div class="cart-item-actions">
+                    <a href="#" class="btn-cart-remove" data-cart-remove data-product-id="{{ item.product.id }}" title="Удалить"><i class="fas fa-trash-alt text-muted"></i></a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <aside class="cart-summary-card card product-card-premium p-4" data-aos="fade-left">
+            <h3 class="cart-summary-title mb-4">Итого</h3>
+            <div class="cart-summary-row mb-2">
+                <span>Товары</span>
+                <span id="summary-subtotal">{{ cart_total|floatformat:0 }} ₽</span>
+            </div>
+            <div class="cart-summary-row mb-2">
+                <span>Доставка</span>
+                <span id="summary-delivery">{% if cart_delivery_cost %}{{ cart_delivery_cost|floatformat:0 }} ₽{% else %}<span class="text-success">Бесплатно</span>{% endif %}</span>
+            </div>
+            {% if cart_delivery_cost and amount_to_free_delivery %}
+            <p class="cart-summary-hint text-muted small mb-3">Добавьте ещё {{ amount_to_free_delivery|floatformat:0 }} ₽ для бесплатной доставки</p>
+            {% endif %}
+            <div class="cart-summary-total mb-4">
+                <span>К оплате</span>
+                <span id="summary-total" class="text-primary">{{ cart_total_with_delivery|floatformat:0 }} ₽</span>
+            </div>
+            <a href="{% url 'store:checkout' %}" class="btn btn-premium btn-lg w-100 mb-2">Оформить заказ <i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="{% url 'store:catalog' %}" class="btn btn-outline-secondary w-100">Продолжить покупки</a>
+        </aside>
+    </div>
+
+    {% else %}
+    <div class="cart-empty text-center py-5" data-aos="fade-up">
+        <div class="mb-4"><i class="fas fa-shopping-cart fa-5x text-muted opacity-50"></i></div>
+        <h2 class="section-title-premium mb-2">Корзина пуста</h2>
+        <p class="text-muted mb-4">Добавьте товары из каталога</p>
+        <a href="{% url 'store:catalog' %}" class="btn btn-premium btn-lg">Перейти в каталог <i class="fas fa-arrow-right ms-2"></i></a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.initCartPage) window.initCartPage();
+});
+</script>
+{% endblock %}
