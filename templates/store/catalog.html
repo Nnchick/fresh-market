@@ -13,9 +13,15 @@
     </nav>
     <h1 class="section-title-premium mb-4" data-aos="fade-right">Каталог товаров</h1>
 
+    <div class="d-lg-none mb-3">
+        <button class="btn btn-outline-success w-100" type="button" data-bs-toggle="collapse" data-bs-target="#mobile-filters-collapse" aria-expanded="false" aria-controls="mobile-filters-collapse">
+            <i class="fas fa-sliders-h me-2"></i>Фильтры и сортировка
+        </button>
+    </div>
+
     <div class="row">
         <aside class="col-lg-3 mb-4">
-            <div class="card product-card-premium sticky-top" style="top: 90px;" data-aos="fade-right">
+            <div class="card product-card-premium sticky-top collapse d-lg-block" id="mobile-filters-collapse" style="top: 90px;" data-aos="fade-right">
                 <div class="card-header bg-white border-0 pt-4">
                     <h6 class="mb-0 fw-bold"><i class="fas fa-filter text-primary me-2"></i>Фильтры</h6>
                 </div>
@@ -37,23 +43,23 @@
                         <div class="row g-2 mb-3">
                             <div class="col-6">
                                 <label class="form-label small fw-medium">Цена от</label>
-                                <input type="number" name="price_min" class="form-control form-control-premium" placeholder="0" value="{{ request.GET.price_min }}">
+                                <input type="number" name="price_min" class="form-control form-control-premium" placeholder="0" value="{{ selected_price_min }}">
                             </div>
                             <div class="col-6">
                                 <label class="form-label small fw-medium">до</label>
-                                <input type="number" name="price_max" class="form-control form-control-premium" placeholder="10000" value="{{ request.GET.price_max }}">
+                                <input type="number" name="price_max" class="form-control form-control-premium" placeholder="10000" value="{{ selected_price_max }}">
                             </div>
                         </div>
                         <div class="mb-3">
                             <div class="form-check">
-                                <input type="checkbox" name="in_stock" value="1" class="form-check-input" id="inStockFilter" {% if request.GET.in_stock != '0' %}checked{% endif %}>
                                 <input type="hidden" name="in_stock" value="0">
+                                <input type="checkbox" name="in_stock" value="1" class="form-check-input" id="inStockFilter" {% if selected_in_stock != '0' %}checked{% endif %}>
                                 <label class="form-check-label small" for="inStockFilter">Только в наличии</label>
                             </div>
                         </div>
                         <div class="mb-3">
                             <div class="form-check">
-                                <input type="checkbox" name="discount" value="1" class="form-check-input" id="discountFilter" {% if request.GET.discount == '1' %}checked{% endif %}>
+                                <input type="checkbox" name="discount" value="1" class="form-check-input" id="discountFilter" {% if selected_discount == '1' %}checked{% endif %}>
                                 <label class="form-check-label small" for="discountFilter">Только со скидкой</label>
                             </div>
                         </div>
@@ -61,18 +67,20 @@
                             <label class="form-label small fw-medium">Единица</label>
                             <select name="unit" class="form-select form-control-premium">
                                 <option value="">Все</option>
-                                <option value="kg" {% if request.GET.unit == 'kg' %}selected{% endif %}>Весовые (кг)</option>
-                                <option value="pcs" {% if request.GET.unit == 'pcs' %}selected{% endif %}>Штучные</option>
-                                <option value="l" {% if request.GET.unit == 'l' %}selected{% endif %}>Литр</option>
-                                <option value="g" {% if request.GET.unit == 'g' %}selected{% endif %}>Грамм</option>
+                                <option value="kg" {% if selected_unit == 'kg' %}selected{% endif %}>Весовые (кг)</option>
+                                <option value="pcs" {% if selected_unit == 'pcs' %}selected{% endif %}>Штучные</option>
+                                <option value="l" {% if selected_unit == 'l' %}selected{% endif %}>Литр</option>
+                                <option value="g" {% if selected_unit == 'g' %}selected{% endif %}>Грамм</option>
+                                <option value="ml" {% if selected_unit == 'ml' %}selected{% endif %}>Миллилитр</option>
                             </select>
                         </div>
                         <div class="mb-4">
                             <label class="form-label small fw-medium">Сортировка</label>
                             <select name="order" class="form-select form-control-premium">
-                                <option value="name" {% if request.GET.order == 'name' or not request.GET.order %}selected{% endif %}>По названию</option>
-                                <option value="price_asc" {% if request.GET.order == 'price_asc' %}selected{% endif %}>Цена ↑</option>
-                                <option value="price_desc" {% if request.GET.order == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+                                <option value="popular" {% if selected_order == 'popular' %}selected{% endif %}>По популярности</option>
+                                <option value="name" {% if selected_order == 'name' %}selected{% endif %}>По названию</option>
+                                <option value="price_asc" {% if selected_order == 'price_asc' %}selected{% endif %}>Цена ↑</option>
+                                <option value="price_desc" {% if selected_order == 'price_desc' %}selected{% endif %}>Цена ↓</option>
                             </select>
                         </div>
                         <button type="submit" class="btn btn-premium w-100 mb-2">Применить</button>
@@ -83,14 +91,39 @@
         </aside>
 
         <div class="col-lg-9">
-            <div class="row g-4">
+            <div class="catalog-toolbar mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="small text-muted">Найдено товаров: <strong>{{ products_total }}</strong></div>
+                <a href="{% url 'store:catalog' %}" class="btn btn-sm btn-outline-secondary">Очистить все фильтры</a>
+            </div>
+
+            {% if active_filters %}
+            <div class="catalog-active-filters mb-3">
+                {% for f in active_filters %}
+                <form method="get" class="d-inline-block me-2 mb-2">
+                    {% for key, value in request.GET.items %}
+                        {% if key != f.key and key != 'page' %}
+                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                        {% endif %}
+                    {% endfor %}
+                    <button type="submit" class="filter-chip">
+                        {{ f.label }} <i class="fas fa-times ms-1"></i>
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="row g-4 bento-catalog-grid">
                 {% for product in products %}
                 <div class="col-6 col-md-4" data-aos="fade-up">
                     <div class="card product-card-premium h-100 position-relative overflow-hidden">
                         <a href="{% url 'store:product_detail' product.slug %}" class="text-decoration-none text-dark">
                             <div class="product-image-wrap position-relative">
-                                {% if product.image %}<img src="{{ product.image.url }}" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain;">
-                                {% else %}<img src="https://picsum.photos/seed/{{ product.id }}/400/400" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain;">{% endif %}
+                                {% if product.image %}
+                                <img src="{{ product.image.url }}" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain; background:#fff;" onerror="this.src='{% static 'img/placeholder-product.svg' %}'; this.onerror=null;">
+                                {% else %}
+                                <img src="{% static 'img/placeholder-product.svg' %}" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain; background:#fff;">
+                                {% endif %}
                                 {% if product.discount %}<span class="badge-sale position-absolute top-0 start-0 m-2" style="z-index: 1;">−{{ product.discount }}%</span>{% elif product.stock >= 5 %}<span class="badge-fresh position-absolute top-0 start-0 m-2">Свежее</span>{% endif %}
                                 {% if product.stock > 0 and product.stock < 5 %}<span class="badge-stock position-absolute bottom-0 start-0 m-2">Осталось {{ product.stock }}</span>{% endif %}
                                 <button type="button" class="btn btn-light btn-sm rounded-circle position-absolute top-0 end-0 m-2 {% if product.id in favorite_product_ids %}in-favorites{% endif %}" style="z-index: 2;" {% if product.id in favorite_product_ids %}data-fav-remove data-product-id="{{ product.id }}"{% else %}data-fav-add data-product-id="{{ product.id }}"{% endif %}>{% if product.id in favorite_product_ids %}<i class="fas fa-heart text-danger"></i>{% else %}<i class="far fa-heart"></i>{% endif %}</button>
@@ -98,6 +131,13 @@
                             <div class="card-body">
                                 <h6 class="card-title">{{ product.name }}</h6>
                                 <p class="text-muted small mb-1">{{ product.category.name }}</p>
+                                {% if product.shelf_life or product.calories_per_100g %}
+                                <p class="text-muted small mb-1">
+                                    {% if product.shelf_life %}<span title="Срок годности"><i class="fas fa-calendar-alt me-1"></i>{{ product.shelf_life }}</span>{% endif %}
+                                    {% if product.shelf_life and product.calories_per_100g %} · {% endif %}
+                                    {% if product.calories_per_100g %}<span title="Ккал на 100 г">{{ product.calories_per_100g|floatformat:0 }} ккал/100 г</span>{% endif %}
+                                </p>
+                                {% endif %}
                                 {% if product.discount %}
                                 <p class="mb-0"><s class="text-muted small">{{ product.price }} ₽</s> <span class="text-success fw-bold">{{ product.get_price_with_discount|floatformat:0 }} ₽</span> / {{ product.get_unit_display_full }}</p>
                                 {% else %}
@@ -107,7 +147,6 @@
                         </a>
                         <div class="card-footer bg-white border-0 d-flex align-items-center gap-2 flex-wrap">
                             <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-quick-view data-product-id="{{ product.id }}" title="Быстрый просмотр"><i class="fas fa-eye"></i></button>
-                            {% if product.id not in compare_product_ids %}<a href="{% url 'store:add_to_compare' product.id %}" class="btn btn-outline-secondary btn-sm">Сравнить</a>{% endif %}
                             <div class="cart-btn-wrap flex-grow-1">
                                 {% if product.id in cart_product_ids %}
                                 <button type="button" class="btn btn-outline-secondary btn-sm w-100" data-cart-remove data-product-id="{{ product.id }}">В корзине</button>
@@ -137,6 +176,30 @@
                     {% endif %}
                 </ul>
             </nav>
+            {% endif %}
+
+            {% if recommended_products %}
+            <section class="mt-5">
+                <h3 class="section-title-premium mb-3"><i class="fas fa-sparkles text-warning me-2"></i>Рекомендуем для вас</h3>
+                <div class="row g-3">
+                    {% for product in recommended_products %}
+                    <div class="col-6 col-md-4">
+                        <div class="card product-card-premium h-100">
+                            <a href="{% url 'store:product_detail' product.slug %}" class="text-decoration-none text-dark">
+                                <div class="product-image-wrap">
+                                    {% if product.image %}<img src="{{ product.image.url }}" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain;">
+                                    {% else %}<img src="{% static 'img/placeholder-product.svg' %}" class="card-img-top product-img" alt="{{ product.name }}" style="object-fit: contain;">{% endif %}
+                                </div>
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ product.name }}</h6>
+                                    <p class="text-success fw-bold mb-0">{{ product.get_price_with_discount|floatformat:0 }} ₽</p>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
             {% endif %}
         </div>
     </div>

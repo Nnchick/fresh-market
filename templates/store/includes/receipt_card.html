@@ -1,0 +1,105 @@
+{% load receipt_tags %}
+{% order_lines_sum order as receipt_lines_sum %}
+{% order_promo_amount order as receipt_promo %}
+<div class="receipt-sheet{% if embedded %} receipt-sheet--embedded{% endif %}">
+  <div class="receipt-sheet__head">
+    <div class="receipt-sheet__brand"><i class="fas fa-leaf me-2"></i>Свежий Рынок</div>
+    <div class="receipt-sheet__title">Электронный чек</div>
+    <div class="receipt-sheet__order-no">Заказ №{{ order.id }}</div>
+    <div class="receipt-sheet__badges">
+      <span class="badge bg-success">Оплачено</span>
+      <span class="badge bg-light text-dark border">{{ order.get_payment_method_display }}</span>
+    </div>
+  </div>
+
+  <div class="receipt-sheet__grid">
+    <div>
+      <div class="receipt-sheet__label">Оформлен</div>
+      <div class="receipt-sheet__value">{{ order.created_at|date:"d.m.Y · H:i" }}</div>
+    </div>
+    <div>
+      <div class="receipt-sheet__label">Оплачен</div>
+      <div class="receipt-sheet__value">{% if order.paid_at %}{{ order.paid_at|date:"d.m.Y · H:i" }}{% else %}—{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="receipt-sheet__section-title">Получатель</div>
+  <div class="receipt-sheet__lines pt-0">
+    <div class="receipt-line" style="border-bottom: none; padding-top: 0;">
+      <div>
+        <div class="receipt-sheet__value">{{ order.first_name }} {{ order.last_name }}</div>
+        <div class="receipt-line__qty mt-1"><i class="fas fa-phone me-1 opacity-50"></i>{{ order.phone }}</div>
+        {% if order.email %}
+        <div class="receipt-line__qty"><i class="fas fa-envelope me-1 opacity-50"></i>{{ order.email }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="receipt-line" style="padding-top: 0;">
+      <div>
+        <div class="receipt-sheet__label mb-1">Адрес и время</div>
+        <div class="receipt-sheet__value small">{{ order.address }}</div>
+        <div class="receipt-line__unit mt-2">
+          <i class="fas fa-truck me-1 text-success"></i>{{ order.get_delivery_method_display }}
+          {% if order.delivery_date %} · {{ order.delivery_date|date:"d.m.Y" }}{% endif %}
+          {% if order.delivery_time_slot %} · {{ order.delivery_time_slot }}{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="receipt-sheet__section-title">Товары</div>
+  <div class="receipt-sheet__lines {% if embedded %}receipt-embed-scroll{% endif %}">
+    {% for item in order.items.all %}
+    {% line_list_price_total item as list_line_total %}
+    <div class="receipt-line">
+      <div>
+        <div class="receipt-line__name">{{ item.product.name }}</div>
+        <div class="receipt-line__qty">
+          {{ item.quantity|floatformat:2 }} {{ item.product.get_unit_display_full }}
+          · {{ item.price|floatformat:2 }} ₽ за ед.
+        </div>
+        {% if item|has_product_discount %}
+        <span class="receipt-discount-pill">−{{ item.product.discount }}%</span>
+        {% endif %}
+      </div>
+      <div class="receipt-line__prices">
+        {% if item|has_product_discount %}
+        <span class="receipt-line__strike">{{ list_line_total|floatformat:2 }} ₽</span>
+        {% endif %}
+        <span class="receipt-line__sum">{{ item.total|floatformat:2 }} ₽</span>
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-muted small px-1 mb-0">Нет позиций в заказе.</p>
+    {% endfor %}
+  </div>
+
+  <div class="receipt-sheet__totals">
+    <div class="receipt-total-row">
+      <span>Сумма по товарам</span>
+      <span>{{ receipt_lines_sum|floatformat:2 }} ₽</span>
+    </div>
+    {% if receipt_promo %}
+    <div class="receipt-total-row receipt-total-row--promo">
+      <span>Скидка по промокоду</span>
+      <span>−{{ receipt_promo|floatformat:2 }} ₽</span>
+    </div>
+    {% endif %}
+    <div class="receipt-total-row">
+      <span>Товары к оплате</span>
+      <span>{{ order.subtotal|floatformat:2 }} ₽</span>
+    </div>
+    <div class="receipt-total-row">
+      <span>Доставка</span>
+      <span>{% if order.delivery_cost == 0 %}Бесплатно{% else %}{{ order.delivery_cost|floatformat:2 }} ₽{% endif %}</span>
+    </div>
+    <div class="receipt-total-row receipt-total-row--grand">
+      <span>Итого</span>
+      <span>{{ order.total|floatformat:2 }} ₽</span>
+    </div>
+  </div>
+
+  <div class="receipt-sheet__foot">
+    Спасибо за заказ! Демо-чек · «Свежий Рынок»
+  </div>
+</div>

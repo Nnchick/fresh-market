@@ -90,6 +90,41 @@ def export_orders_csv(modeladmin, request, queryset):
 export_orders_csv.short_description = 'Экспорт выбранных заказов в CSV'
 
 
+def set_status_paid(modeladmin, request, queryset):
+    queryset.update(status='paid', paid_at=timezone.now())
+set_status_paid.short_description = 'Поставить статус: Оплачен'
+
+
+def set_status_processing(modeladmin, request, queryset):
+    queryset.update(status='processing')
+set_status_processing.short_description = 'Поставить статус: В обработке'
+
+
+def set_status_assembled(modeladmin, request, queryset):
+    queryset.update(status='assembled')
+set_status_assembled.short_description = 'Поставить статус: Собран'
+
+
+def set_status_shipped(modeladmin, request, queryset):
+    queryset.update(status='shipped')
+set_status_shipped.short_description = 'Поставить статус: Отправлен'
+
+
+def set_status_delivered(modeladmin, request, queryset):
+    queryset.update(status='delivered')
+set_status_delivered.short_description = 'Поставить статус: Доставлен'
+
+
+def set_status_completed(modeladmin, request, queryset):
+    queryset.update(status='completed')
+set_status_completed.short_description = 'Поставить статус: Выполнен'
+
+
+def set_status_cancelled(modeladmin, request, queryset):
+    queryset.update(status='cancelled')
+set_status_cancelled.short_description = 'Поставить статус: Отменён'
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = [
@@ -98,15 +133,25 @@ class OrderAdmin(admin.ModelAdmin):
         'customer_display',
         'phone',
         'total',
+        'delivery_method',
         'payment_method_display',
         'status',
     ]
-    list_filter = ['status', 'payment_method', 'created_at']
+    list_filter = ['status', 'payment_method', 'delivery_method', 'created_at']
     search_fields = ['first_name', 'last_name', 'email', 'phone', 'address']
-    readonly_fields = ['created_at', 'subtotal', 'delivery_cost', 'total']
+    readonly_fields = ['created_at', 'subtotal', 'delivery_cost', 'total', 'payment_reference', 'sbp_expires_at', 'paid_at']
     inlines = [OrderItemInline]
     list_editable = ['status']
-    actions = [export_orders_csv]
+    actions = [
+        export_orders_csv,
+        set_status_paid,
+        set_status_processing,
+        set_status_assembled,
+        set_status_shipped,
+        set_status_delivered,
+        set_status_completed,
+        set_status_cancelled,
+    ]
 
     def customer_display(self, obj):
         if obj.customer:

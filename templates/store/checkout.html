@@ -12,23 +12,36 @@
             <li class="breadcrumb-item active">Оформление</li>
         </ol>
     </nav>
-    <h1 class="section-title-premium mb-4" data-aos="fade-right">Оформление заказа</h1>
+    <div class="checkout-head mb-4" data-aos="fade-right">
+        <div class="checkout-step-chip">Шаг 2 из 3 · Оформление</div>
+        <h1 class="section-title-premium mb-1">Оформление заказа</h1>
+        <p class="text-muted mb-0">Проверьте адрес и выберите удобное время доставки.</p>
+    </div>
 
-    <div class="row">
+    <div class="row g-4">
         <div class="col-lg-8" data-aos="fade-right">
-            <div class="card product-card-premium p-4 mb-4">
-                <form method="post" novalidate>
+            <div class="card product-card-premium p-4 checkout-form-card mb-4">
+                <form method="post" novalidate class="checkout-form">
                     {% csrf_token %}
                     {{ form|crispy }}
+                    <div class="alert alert-light border mt-3 small mb-0 checkout-pay-alert">
+                        <strong>Оплата картой:</strong> выберите «Картой онлайн» — откроется страница ввода данных карты, после подтверждения заказ будет отмечен как оплаченный.
+                        <br>
+                        <strong>Оплата СБП:</strong> выберите «Через СБП» и после создания заказа откроется страница с QR-кодом и ссылкой для мобильной оплаты.
+                        <br>
+                        <a href="{% url 'store:delivery_payment' %}">Условия доставки и оплаты</a> ·
+                        <a href="{% url 'store:returns_policy' %}">Возврат и обмен</a>
+                        <br>Поддержка: FreshMarketKMV@yandex.ru · +7 909 750 85 71
+                    </div>
                     <button type="submit" class="btn btn-premium btn-lg mt-3">Оформить заказ <i class="fas fa-check ms-2"></i></button>
                 </form>
             </div>
         </div>
         <div class="col-lg-4" data-aos="fade-left">
-            <div class="card product-card-premium p-4 sticky-top" style="top: 90px;">
+            <div class="card product-card-premium p-4 checkout-summary sticky-top" style="top: 90px;">
                 <h5 class="mb-4"><i class="fas fa-receipt text-primary me-2"></i>Ваш заказ</h5>
                 {% for item in cart_items %}
-                <div class="d-flex justify-content-between mb-2 small">
+                <div class="d-flex justify-content-between mb-2 small checkout-summary-item">
                     <span>{{ item.product.name }} × {{ item.quantity|floatformat:2 }}</span>
                     <span>{{ item.total|floatformat:0 }} ₽</span>
                 </div>
@@ -48,4 +61,19 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const slotSelect = document.getElementById('id_delivery_time_slot');
+        const customTimeGroup = document.getElementById('div_id_custom_delivery_time');
+        if (!slotSelect || !customTimeGroup) return;
+        function syncCustomTime() {
+            customTimeGroup.style.display = slotSelect.value === 'custom' ? '' : 'none';
+        }
+        slotSelect.addEventListener('change', syncCustomTime);
+        syncCustomTime();
+    })();
+</script>
 {% endblock %}

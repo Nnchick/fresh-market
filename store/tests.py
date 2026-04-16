@@ -5,7 +5,9 @@
 
 from decimal import Decimal
 from django.test import TestCase
-from .models import Category, Product, Customer, Order, News
+from django.urls import reverse
+from rest_framework.authtoken.models import Token
+from .models import Category, Product, Customer, Order, News, UserCartItem
 
 
 class ProductModelTest(TestCase):
@@ -57,3 +59,85 @@ class UtilsTest(TestCase):
             total=Decimal('750'),
         )
         send_order_notification(o)
+
+
+class CheckoutAndApiFlowTest(TestCase):
+    """Ключевые e2e-сценарии: checkout и API заказов."""
+
+    def setUp(self):
+        self.category = Category.objects.create(name='Молочка', slug='molochka')
+        self.product = Product.objects.create(
+            name='Молоко 3.2%',
+            slug='moloko-3-2',
+            category=self.category,
+            price=Decimal('100.00'),
+            stock=20,
+            is_available=True,
+            unit='l',
+        )
+        self.user = Customer.objects.create_user(
+            username='test@example.com',
+            email='test@example.com',
+            password='Testpass123',
+            first_name='Илья',
+        )
+
+    def test_checkout_requires_authentication(self):
+        response = self.client.get(reverse('store:checkout'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('store:login'), response.url)
+
+    def test_checkout_sbp_creates_order_and_redirects_to_sbp_page(self):
+        self.client.force_login(self.user)
+        UserCartItem.objects.create(user=self.user, product=self.product, quantity=2)
+        response = self.client.post(
+            reverse('store:checkout'),
+            data={
+                'first_name': 'Илья',
+                'last_name': 'Иванов',
+                'email': 'test@example.com',
+                'phone': '+79097508571',
+                'address': 'г. Ессентуки, ул. Тест, 1',
+                'delivery_method': 'delivery',
+                'delivery_date': '2099-01-01',
+                'delivery_time_slot': 'asap',
+                'payment_method': 'sbp',
+                'comment': 'Тестовый заказ',
+                'promo_code': 'sale',
+            },
+            follow=False
+        )
+        self.assertEqual(response.status_code, 302)
+        order = Order.objects.filter(customer=self.user).latest('id')
+        self.assertEqual(order.payment_method, 'sbp')
+        self.assertTrue(order.payment_reference)
+        self.assertIsNotNone(order.sbp_expires_at)
+        self.assertIn(reverse('store:sbp_payment', args=[order.id]), response.url)
+
+    def test_api_orders_returns_extended_fields(self):
+        order = Order.objects.create(
+            customer=self.user,
+            first_name='Илья',
+            last_name='Иванов',
+            email='test@example.com',
+            phone='+79097508571',
+            address='Тест',
+            payment_method='sbp',
+            delivery_method='pickup',
+            subtotal=Decimal('100.00'),
+            delivery_cost=Decimal('0.00'),
+            total=Decimal('100.00'),
+            status='paid',
+        )
+        token, _ = Token.objects.get_or_create(user=self.user)
+        response = self.client.get(
+            '/api/v1/orders/',
+            HTTP_AUTHORIZATION=f'Token {token.key}'
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['id'], order.id)
+        self.assertIn('status_display', data[0])
+        self.assertIn('payment_method_display', data[0])
+        self.assertIn('delivery_method_display', data[0])

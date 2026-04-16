@@ -3,11 +3,13 @@
 """
 
 from decimal import Decimal
+import math
 
 
 def cart_context(request):
-    """Добавляет корзину в контекст всех шаблонов."""
-    cart = request.session.get('cart', {})
+    """Добавляет корзину в контекст всех шаблонов (из БД для пользователя или из сессии)."""
+    from .cart_helpers import get_cart_dict, set_cart_dict
+    cart = get_cart_dict(request)
     cart_items = []
     cart_total = 0
     valid_cart = {}
@@ -32,8 +34,7 @@ def cart_context(request):
                 continue
 
         if len(valid_cart) != len(cart):
-            request.session['cart'] = valid_cart
-            request.session.modified = True
+            set_cart_dict(request, valid_cart)
 
     cart_product_ids = [item['product'].id for item in cart_items]
     cart_count = len(cart_items)  # количество наименований, не сумма кол-ва
@@ -50,11 +51,17 @@ def cart_context(request):
         free_min_val = float(getattr(settings, 'FREE_DELIVERY_MIN', 500))
 
     delivery_cost = Decimal('0')
-    if cart_total > 0 and cart_total < free_min_val:
+    # Учитываем погрешности float, чтобы при сумме ~1000 не показывать платную доставку.
+    epsilon = 0.01
+    if cart_total > 0 and cart_total < (free_min_val - epsilon):
         delivery_cost = Decimal(str(delivery_cost_val))
     cart_total_with_delivery = float(cart_total) + float(delivery_cost)
-    free_min = free_min_val
-    amount_to_free_delivery = max(0, free_min - float(cart_total)) if cart_total > 0 else 0
+    if cart_total > 0:
+        remaining = max(0.0, free_min_val - float(cart_total) - epsilon)
+        # Показываем пользователю целые рубли, без "ещё 0.23 ₽".
+        amount_to_free_delivery = int(math.ceil(remaining))
+    else:
+        amount_to_free_delivery = 0
 
     return {
         'cart_items': cart_items,
@@ -63,7 +70,7 @@ def cart_context(request):
         'cart_total_with_delivery': cart_total_with_delivery,
         'cart_count': cart_count,
         'cart_product_ids': cart_product_ids,
-        'free_delivery_min': getattr(settings, 'FREE_DELIVERY_MIN', 500),
+        'free_delivery_min': free_min_val,
         'amount_to_free_delivery': amount_to_free_delivery,
     }
 

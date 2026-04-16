@@ -43,6 +43,27 @@
             <p class="mb-4 text-muted">{{ product.description }}</p>
             {% endif %}
 
+            {% if product.calories_per_100g or product.composition or product.shelf_life %}
+            <div class="card product-card-premium p-3 mb-4">
+                <h6 class="mb-3"><i class="fas fa-info-circle text-primary me-2"></i>О продукте</h6>
+                {% if product.calories_per_100g is not None or product.protein_per_100g is not None %}
+                <p class="mb-2 small">
+                    <strong>Пищевая ценность на 100 г:</strong>
+                    {% if product.calories_per_100g is not None %}<span class="me-2">{{ product.calories_per_100g|floatformat:0 }} ккал</span>{% endif %}
+                    {% if product.protein_per_100g is not None %}<span class="me-2">Б {{ product.protein_per_100g|floatformat:1 }} г</span>{% endif %}
+                    {% if product.fat_per_100g is not None %}<span class="me-2">Ж {{ product.fat_per_100g|floatformat:1 }} г</span>{% endif %}
+                    {% if product.carbs_per_100g is not None %}<span>У {{ product.carbs_per_100g|floatformat:1 }} г</span>{% endif %}
+                </p>
+                {% endif %}
+                {% if product.composition %}
+                <p class="mb-2 small"><strong>Состав:</strong> {{ product.composition }}</p>
+                {% endif %}
+                {% if product.shelf_life %}
+                <p class="mb-0 small"><strong>Срок годности:</strong> {{ product.shelf_life }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+
             <div class="row g-3 align-items-end cart-detail-wrap">
                 <div class="col-auto">
                     <label for="quantity" class="form-label small fw-medium">Количество</label>
@@ -64,11 +85,6 @@
                 <a href="https://t.me/share/url?url={{ request.build_absolute_uri }}&text={{ product.name }}" target="_blank" class="btn btn-outline-secondary btn-sm" title="Telegram"><i class="fab fa-telegram"></i></a>
                 <button type="button" class="btn btn-outline-secondary btn-sm share-copy" data-url="{{ request.build_absolute_uri }}" title="Копировать"><i class="fas fa-link"></i></button>
             </div>
-            {% if product.id not in compare_product_ids %}
-            <a href="{% url 'store:add_to_compare' product.id %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-balance-scale me-1"></i>К сравнению</a>
-            {% else %}
-            <a href="{% url 'store:compare' %}" class="btn btn-outline-secondary btn-sm">В сравнении</a>
-            {% endif %}
         </div>
     </div>
 

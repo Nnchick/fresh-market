@@ -68,6 +68,13 @@ class Product(models.Model):
     stock = models.PositiveIntegerField('Наличие на складе', default=0)
     image = models.ImageField('Изображение', upload_to='products/', blank=True, null=True)
     description = models.TextField('Описание', blank=True)
+    # Пищевая ценность на 100 г (опционально)
+    calories_per_100g = models.DecimalField('Ккал на 100 г', max_digits=6, decimal_places=1, null=True, blank=True)
+    protein_per_100g = models.DecimalField('Белки г/100 г', max_digits=5, decimal_places=1, null=True, blank=True)
+    fat_per_100g = models.DecimalField('Жиры г/100 г', max_digits=5, decimal_places=1, null=True, blank=True)
+    carbs_per_100g = models.DecimalField('Углеводы г/100 г', max_digits=5, decimal_places=1, null=True, blank=True)
+    composition = models.TextField('Состав', blank=True, help_text='Пример: молоко, клубника, сахар')
+    shelf_life = models.CharField('Срок годности', max_length=100, blank=True, help_text='Например: 14 дней, 12 месяцев')
     is_available = models.BooleanField('Доступен к заказу', default=True)
     created_at = models.DateTimeField('Дата добавления', auto_now_add=True)
     updated_at = models.DateTimeField('Дата обновления', auto_now=True)
@@ -100,13 +107,22 @@ class Order(models.Model):
     """Заказ покупателя."""
     STATUS_CHOICES = [
         ('new', 'Новый'),
+        ('paid', 'Оплачен'),
         ('processing', 'В обработке'),
+        ('assembled', 'Собран'),
+        ('shipped', 'Отправлен'),
         ('delivered', 'Доставлен'),
+        ('completed', 'Выполнен'),
         ('cancelled', 'Отменён'),
     ]
     PAYMENT_CHOICES = [
         ('cash', 'Наличными при получении'),
-        ('card', 'Картой при получении'),
+        ('card', 'Картой онлайн'),
+        ('sbp', 'Через СБП'),
+    ]
+    DELIVERY_CHOICES = [
+        ('delivery', 'Доставка'),
+        ('pickup', 'Самовывоз'),
     ]
 
     customer = models.ForeignKey(
@@ -129,6 +145,14 @@ class Order(models.Model):
         choices=PAYMENT_CHOICES,
         default='cash'
     )
+    delivery_method = models.CharField(
+        'Способ получения',
+        max_length=10,
+        choices=DELIVERY_CHOICES,
+        default='delivery'
+    )
+    delivery_date = models.DateField('Дата доставки', null=True, blank=True)
+    delivery_time_slot = models.CharField('Время доставки', max_length=50, blank=True)
     status = models.CharField(
         'Статус',
         max_length=20,
@@ -139,6 +163,9 @@ class Order(models.Model):
     subtotal = models.DecimalField('Сумма товаров', max_digits=12, decimal_places=2, default=0)
     delivery_cost = models.DecimalField('Доставка', max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField('Итого', max_digits=12, decimal_places=2, default=0)
+    payment_reference = models.CharField('Платежный ID', max_length=64, blank=True)
+    sbp_expires_at = models.DateTimeField('СБП истекает', null=True, blank=True)
+    paid_at = models.DateTimeField('Оплачен', null=True, blank=True)
     created_at = models.DateTimeField('Дата создания', auto_now_add=True)
 
     class Meta:
@@ -173,6 +200,30 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f'{self.product.name} x {self.quantity}'
+
+
+class UserCartItem(models.Model):
+    """Корзина пользователя (для синхронизации сайт + приложение)."""
+    user = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name='cart_items',
+        verbose_name='Пользователь'
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        verbose_name='Товар'
+    )
+    quantity = models.DecimalField('Количество', max_digits=10, decimal_places=2, default=1)
+
+    class Meta:
+        verbose_name = 'Позиция корзины'
+        verbose_name_plural = 'Корзина пользователя'
+        unique_together = [['user', 'product']]
+
+    def __str__(self):
+        return f'{self.user} — {self.product.name} x {self.quantity}'
 
 
 class Subscriber(models.Model):

@@ -1,0 +1,31 @@
+{% load static %}
+{% if cart_items %}
+    {% for item in cart_items %}
+    <div class="mini-cart-item" data-mini-product-id="{{ item.product.id }}">
+        <div class="mini-cart-item-image">
+            {% if item.product.image %}
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+            {% else %}
+            <img src="{% static 'img/placeholder-product.svg' %}" alt="{{ item.product.name }}">
+            {% endif %}
+        </div>
+        <div class="mini-cart-item-info">
+            <div class="mini-cart-item-title">{{ item.product.name }}</div>
+            <div class="mini-cart-item-price">{{ item.product.get_price_with_discount|floatformat:0 }} ₽</div>
+            <div class="mini-cart-controls">
+                <button type="button" class="mini-qty-btn" data-mini-qty="minus">−</button>
+                <span class="mini-qty-value">{{ item.quantity|floatformat:0 }}</span>
+                <button type="button" class="mini-qty-btn" data-mini-qty="plus">+</button>
+                <button type="button" class="mini-remove-btn" data-cart-remove data-product-id="{{ item.product.id }}" title="Удалить">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+<div id="mini-cart-empty" class="text-center text-muted py-5">
+    <i class="fas fa-shopping-basket fs-3 mb-2"></i>
+    <div>Корзина пуста</div>
+</div>
+{% endif %}

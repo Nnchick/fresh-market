@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Оплата картой — заказ #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="payment-center-wrap">
+        <div class="payment-modal-card payment-modal-card--pay">
+            <h1 class="section-title-premium mb-1 text-center">Оплата картой</h1>
+            <p class="text-muted text-center mb-4">Заказ #{{ order.id }} · к оплате <strong>{{ order.total|floatformat:2 }} ₽</strong></p>
+
+            {% if order.status == 'paid' %}
+            <div class="paid-state text-center">
+                <div class="paid-check paid-check--gradient"><i class="fas fa-check"></i></div>
+                <h2 class="h4 mt-3 mb-1">Оплачено</h2>
+                <p class="text-muted mb-3">Платёж успешно подтверждён.</p>
+                <div class="d-flex gap-2 justify-content-center flex-wrap no-print mb-3">
+                    <a href="{% url 'store:payment_receipt' order.id %}" class="btn btn-dark"><i class="fas fa-receipt me-2"></i>Открыть чек</a>
+                    <a href="{% url 'store:order_success' order.id %}" class="btn btn-premium">К заказу</a>
+                </div>
+                {% include 'store/includes/receipt_card.html' with embedded=True %}
+            </div>
+            {% else %}
+            <form method="post" class="row g-3" id="card-pay-form" novalidate>
+                {% csrf_token %}
+                <div class="col-12">
+                    <label class="form-label">Номер карты</label>
+                    <input type="text" name="card_number" class="form-control pay-input" placeholder="0000 0000 0000 0000" autocomplete="cc-number" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Держатель карты</label>
+                    <input type="text" name="card_holder" class="form-control pay-input" placeholder="IVAN IVANOV" autocomplete="cc-name" required>
+                </div>
+                    <div class="col-7">
+                        <label class="form-label">Срок действия</label>
+                        <input type="text" name="exp_date" class="form-control pay-input" placeholder="MM/YY" autocomplete="cc-exp" required>
+                    </div>
+                    <div class="col-5">
+                    <label class="form-label">CVC</label>
+                    <input type="password" name="cvc" class="form-control pay-input" placeholder="***" autocomplete="cc-csc" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" id="pay-submit-btn" class="btn btn-premium w-100" style="display:none;">Оплатить</button>
+                </div>
+            </form>
+            <div class="text-center small text-muted mt-3">
+                Кнопка «Оплатить» появится после ввода всех данных.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.payment-center-wrap {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.payment-modal-card--pay {
+    position: relative;
+    overflow: hidden;
+}
+.payment-modal-card--pay::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #15803d, #22c55e);
+    z-index: 1;
+}
+.payment-modal-card {
+    width: 100%;
+    max-width: 520px;
+    background: linear-gradient(180deg, #ffffff 0%, #fbfffc 100%);
+    border-radius: 20px;
+    border: 1px solid rgba(21, 128, 61, 0.10);
+    box-shadow: 0 24px 56px rgba(0,0,0,.10);
+    padding: 28px;
+}
+.pay-input {
+    border-radius: 12px;
+    border-color: #d8e3db;
+    height: 46px;
+}
+.pay-input:focus {
+    border-color: #15803d;
+    box-shadow: 0 0 0 .2rem rgba(21,128,61,.14);
+}
+.paid-check {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    color: #fff;
+    box-shadow: 0 12px 24px rgba(22,163,74,.28);
+}
+.paid-check--gradient {
+    background: linear-gradient(145deg, #22c55e, #16a34a);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('card-pay-form');
+    const btn = document.getElementById('pay-submit-btn');
+    if (!form || !btn) return;
+    const fields = Array.from(form.querySelectorAll('input[name="card_number"], input[name="card_holder"], input[name="exp_date"], input[name="cvc"]'));
+
+    function formatCardNumber(value) {
+        return value.replace(/\D/g, '').slice(0, 19).replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function formatExp(value) {
+        const v = value.replace(/\D/g, '').slice(0, 4);
+        if (v.length <= 2) return v;
+        return `${v.slice(0, 2)}/${v.slice(2)}`;
+    }
+
+    function valid() {
+        const number = (form.card_number.value || '').replace(/\D/g, '');
+        const holder = (form.card_holder.value || '').trim();
+        const exp = (form.exp_date.value || '').trim();
+        const cvc = (form.cvc.value || '').trim();
+        return /^\d{13,19}$/.test(number) && holder.length > 1 && /^(0[1-9]|1[0-2])\/\d{2}$/.test(exp) && /^\d{3,4}$/.test(cvc);
+    }
+
+    function refresh() {
+        btn.style.display = valid() ? '' : 'none';
+    }
+
+    form.card_number.addEventListener('input', function () {
+        this.value = formatCardNumber(this.value);
+        refresh();
+    });
+    form.exp_date.addEventListener('input', function () {
+        this.value = formatExp(this.value);
+        refresh();
+    });
+    form.cvc.addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 4);
+        refresh();
+    });
+
+    fields.forEach((f) => f.addEventListener('input', refresh));
+    refresh();
+})();
+</script>
+{% endblock %}

@@ -14,6 +14,9 @@
     <h1 class="section-title-premium mb-4" data-aos="fade-right"><i class="fas fa-heart text-danger me-2"></i>Избранное</h1>
 
     {% if favorite_products %}
+    <div class="d-flex justify-content-end mb-3">
+        <a href="{% url 'store:clear_favorites' %}" class="btn btn-outline-danger btn-sm">Очистить избранное</a>
+    </div>
     <div class="row g-4">
         {% for product in favorite_products %}
         <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up">

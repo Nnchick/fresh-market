@@ -18,6 +18,11 @@ function updateCartBadge(count) {
         const num = parseFloat(count) || 0;
         badge.textContent = Math.round(num);
         badge.classList.toggle('d-none', num <= 0);
+        const cartLink = document.querySelector('.cart-link');
+        if (cartLink) {
+            cartLink.classList.remove('bump');
+            requestAnimationFrame(() => cartLink.classList.add('bump'));
+        }
     }
     // Синхронизация выпадающего списка с бейджем (dropdown — статичный HTML)
     const emptyBlock = document.getElementById('cart-dropdown-empty');
@@ -25,6 +30,8 @@ function updateCartBadge(count) {
     const num = parseFloat(count) || 0;
     if (emptyBlock) emptyBlock.classList.toggle('d-none', num > 0);
     if (hasItemsBlock) hasItemsBlock.classList.toggle('d-none', num <= 0);
+    const miniEmpty = document.getElementById('mini-cart-empty');
+    if (miniEmpty) miniEmpty.classList.toggle('d-none', num > 0);
 }
 
 function showToast(message, type) {
@@ -38,6 +45,27 @@ function showToast(message, type) {
         document.body.appendChild(alertDiv);
         setTimeout(() => alertDiv.remove(), 3000);
     }
+}
+
+function refreshMiniCart() {
+    if (!window.CART_MINI_URL) return Promise.resolve();
+    return fetch(window.CART_MINI_URL, {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) return;
+        const content = document.getElementById('mini-cart-content');
+        if (content && data.html !== undefined) content.innerHTML = data.html;
+        if (data.cart_count !== undefined) updateCartBadge(data.cart_count);
+        const totalEl = document.getElementById('mini-summary-total');
+        if (totalEl && data.cart_total_with_delivery !== undefined) {
+            totalEl.textContent = Math.round(data.cart_total_with_delivery) + ' ₽';
+        }
+    })
+    .catch(() => {});
 }
 
 function initCartButtons() {
@@ -85,6 +113,7 @@ function addToCart(productId, quantity, buttonEl) {
         if (data.success) {
             updateCartBadge(data.cart_count);
             swapToRemoveButton(buttonEl, productId);
+            refreshMiniCart();
         } else {
             showToast(data.message || 'Ошибка', 'danger');
         }
@@ -113,6 +142,7 @@ function removeFromCart(productId, buttonEl) {
         if (data.success) {
             updateCartBadge(data.cart_count);
             if (typeof swapToAddButton === 'function') swapToAddButton(buttonEl, productId);
+            refreshMiniCart();
         } else {
             showToast(data.message || 'Ошибка', 'danger');
         }
@@ -254,4 +284,70 @@ function initCartPage() {
 
 window.initCartPage = initCartPage;
 
-document.addEventListener('DOMContentLoaded', initCartButtons);
+function initMiniCart() {
+    const drawer = document.getElementById('mini-cart-drawer');
+    const backdrop = document.getElementById('mini-cart-backdrop');
+    const openBtn = document.getElementById('open-mini-cart');
+    const closeBtn = document.getElementById('close-mini-cart');
+    if (!drawer || !backdrop || !openBtn) return;
+
+    function openDrawer() {
+        refreshMiniCart();
+        drawer.classList.add('open');
+        backdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeDrawer() {
+        drawer.classList.remove('open');
+        backdrop.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    openBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        openDrawer();
+    });
+    closeBtn && closeBtn.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    drawer.addEventListener('click', function(e) {
+        const row = e.target.closest('.mini-cart-item');
+        if (!row) return;
+        const productId = row.dataset.miniProductId;
+        const qtyEl = row.querySelector('.mini-qty-value');
+        let qty = Math.max(1, parseInt(qtyEl?.textContent || '1', 10));
+        if (e.target.closest('[data-mini-qty="plus"]')) {
+            qty += 1;
+            updateCartItem(productId, qty, row).then(function(data) {
+                if (qtyEl) qtyEl.textContent = qty;
+                if (data.cart_count !== undefined) updateCartBadge(data.cart_count);
+                const totalEl = document.getElementById('mini-summary-total');
+                if (totalEl && data.cart_total_with_delivery !== undefined) {
+                    totalEl.textContent = Math.round(data.cart_total_with_delivery) + ' ₽';
+                }
+            }).catch(function() { showToast('Не удалось изменить количество', 'danger'); });
+        }
+        if (e.target.closest('[data-mini-qty="minus"]')) {
+            qty -= 1;
+            updateCartItem(productId, qty, row).then(function(data) {
+                if (data.removed || qty <= 0) {
+                    row.remove();
+                } else if (qtyEl) {
+                    qtyEl.textContent = qty;
+                }
+                if (data.cart_count !== undefined) updateCartBadge(data.cart_count);
+                const totalEl = document.getElementById('mini-summary-total');
+                if (totalEl && data.cart_total_with_delivery !== undefined) {
+                    totalEl.textContent = Math.round(data.cart_total_with_delivery) + ' ₽';
+                }
+                refreshMiniCart();
+            }).catch(function() { showToast('Не удалось изменить количество', 'danger'); });
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initCartButtons();
+    initMiniCart();
+});

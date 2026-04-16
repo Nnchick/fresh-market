@@ -12,8 +12,15 @@
                 <form method="post" novalidate>
                     {% csrf_token %}
                     {{ form|crispy }}
+                    <input type="hidden" name="next" value="{{ request.GET.next }}">
                     <button type="submit" class="btn btn-premium w-100 mt-3 py-2">Войти</button>
                 </form>
+                {% if show_forgot_password %}
+                <p class="text-center mt-3 mb-0"><a href="{% url 'store:password_reset' %}" class="small">Забыли пароль?</a></p>
+                {% endif %}
+                <div class="alert alert-light border mt-3 mb-0 small">
+                    Если возникла ошибка входа: FreshMarketKMV@yandex.ru, +7 909 750 85 71
+                </div>
                 <p class="mt-4 text-center text-muted small">Нет аккаунта? <a href="{% url 'store:register' %}">Зарегистрироваться</a></p>
             </div>
         </div>

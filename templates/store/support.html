@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Поддержка — Свежий Рынок{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:index' %}">Главная</a></li>
+            <li class="breadcrumb-item active">Поддержка</li>
+        </ol>
+    </nav>
+    <h1 class="section-title-premium mb-4">Служба поддержки</h1>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card product-card-premium p-4 h-100">
+                <h5 class="mb-3">Контакты</h5>
+                <p class="mb-1"><strong>Почта:</strong> FreshMarketKMV@yandex.ru</p>
+                <p class="mb-3"><strong>Телефон:</strong> +7 909 750 85 71</p>
+                <p class="small text-muted mb-0">Пишите нам по вопросам оплаты, доставки, возвратов и статусов заказов.</p>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card product-card-premium p-4">
+                <h5 class="mb-3">Частые вопросы</h5>
+                <div class="mb-3">
+                    <strong>Как оплатить через СБП?</strong>
+                    <p class="mb-0 text-muted small">На checkout выберите «Через СБП», отсканируйте QR и нажмите «Я успешно оплатил».</p>
+                </div>
+                <div class="mb-3">
+                    <strong>Где посмотреть статус заказа?</strong>
+                    <p class="mb-0 text-muted small">В личном кабинете в разделе «История заказов» с фильтрами по статусу и дате.</p>
+                </div>
+                <div>
+                    <strong>Как отменить заказ?</strong>
+                    <p class="mb-0 text-muted small">В личном кабинете можно отменить заказ в статусах «Новый», «Оплачен», «В обработке».</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
